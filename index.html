@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Kids Learning">
+    <title>Kids Learning App</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+        * {
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // Lucide React icons as simple SVG components
+        const Home = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+        );
+
+        const BookOpen = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+            </svg>
+        );
+
+        const Sparkles = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5L12 3z"/>
+                <path d="M19 12l.75 2.25L22 15l-2.25.75L19 18l-.75-2.25L16 15l2.25-.75L19 12z"/>
+            </svg>
+        );
+
+        const Book = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+            </svg>
+        );
+
+        const Pencil = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+            </svg>
+        );
+
+        const Mic = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" y1="19" x2="12" y2="23"/>
+                <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+        );
+
+        const Clock = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <circle cx="12" cy="12" r="10"/>
+                <polyline points="12 6 12 12 16 14"/>
+            </svg>
+        );
+
+        const Star = ({ size = 24, ...props }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" {...props}>
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+            </svg>
+        );
+
+        function KidsLearningApp() {
+            const [activeTab, setActiveTab] = useState('home');
+            const [writingText, setWritingText] = useState('');
+            const [isRecording, setIsRecording] = useState(false);
+            const [selectedStory, setSelectedStory] = useState(null);
+            const [isReading, setIsReading] = useState(false);
+            const [expandedGrammar, setExpandedGrammar] = useState(null);
+            const [selectedWord, setSelectedWord] = useState(null);
+
+            const storyCategories = [
+                {
+                    category: 'Featured Stories',
+                    color: 'from-purple-500 to-pink-500',
+                    stories: [
+                        { 
+                            title: 'The Moonlight Dragon', 
+                            duration: '5 min', 
+                            color: 'bg-purple-400', 
+                            emoji: '🐉',
+                            content: [
+                                {
+                                    text: "Once upon a time, in a faraway kingdom, there lived a magnificent dragon named Luna.",
+                                    words: [
+                                        { word: 'magnificent', meaning: 'Very beautiful or impressive', type: 'Adjective', example: 'The magnificent castle stood tall.' },
+                                        { word: 'kingdom', meaning: 'A country ruled by a king or queen', type: 'Noun', example: 'The kingdom was peaceful and happy.' }
+                                    ]
+                                },
+                                {
+                                    text: "Unlike other dragons who breathed fire, Luna breathed shimmering moonbeams.",
+                                    words: [
+                                        { word: 'breathed', meaning: 'Past tense of breathe - to take air in and out', type: 'Verb (Past Tense)', example: 'She breathed deeply and felt calm.' },
+                                        { word: 'shimmering', meaning: 'Shining with a soft, wavering light', type: 'Adjective', example: 'The shimmering water sparkled in the sun.' }
+                                    ]
+                                },
+                                {
+                                    text: "Every night, she would soar across the starry sky, spreading silver light to guide travelers home.",
+                                    words: [
+                                        { word: 'soar', meaning: 'To fly high in the air', type: 'Verb', example: 'Birds soar above the clouds.' },
+                                        { word: 'travelers', meaning: 'People who are on a journey', type: 'Noun (Plural)', example: 'The travelers walked along the road.' }
+                                    ]
+                                },
+                                {
+                                    text: "One evening, a young girl named Maya felt lost and frightened in the dark forest.",
+                                    words: [
+                                        { word: 'frightened', meaning: 'Feeling scared or afraid', type: 'Adjective', example: 'The frightened kitten hid under the bed.' },
+                                        { word: 'forest', meaning: 'A large area covered with trees', type: 'Noun', example: 'Many animals live in the forest.' }
+                                    ]
+                                },
+                                {
+                                    text: "Luna noticed the girl's tears sparkling like tiny diamonds and swooped down gently.",
+                                    words: [
+                                        { word: 'noticed', meaning: 'Past tense of notice - to see or become aware of something', type: 'Verb (Past Tense)', example: 'I noticed a bird in the tree.' },
+                                        { word: 'swooped', meaning: 'Moved down quickly through the air', type: 'Verb (Past Tense)', example: 'The eagle swooped down to catch fish.' }
+                                    ]
+                                },
+                                {
+                                    text: '"Don\'t be afraid," Luna whispered with a voice as soft as silk.',
+                                    words: [
+                                        { word: 'whispered', meaning: 'Spoke very quietly', type: 'Verb (Past Tense)', example: 'She whispered a secret to her friend.' },
+                                        { word: 'afraid', meaning: 'Feeling fear or worry', type: 'Adjective', example: 'He was afraid of the dark.' }
+                                    ]
+                                },
+                                {
+                                    text: "Luna carried Maya safely home on her back, the moonbeams lighting their path.",
+                                    words: [
+                                        { word: 'carried', meaning: 'Past tense of carry - to hold and move something', type: 'Verb (Past Tense)', example: 'Dad carried the heavy box.' },
+                                        { word: 'safely', meaning: 'In a way that is free from danger', type: 'Adverb', example: 'Cross the street safely.' }
+                                    ]
+                                },
+                                {
+                                    text: "From that day on, Maya and Luna became the best of friends, and every full moon, they would meet to share magical adventures together.",
+                                    words: [
+                                        { word: 'magical', meaning: 'Having special, wonderful qualities', type: 'Adjective', example: 'It was a magical birthday party.' },
+                                        { word: 'adventures', meaning: 'Exciting experiences or journeys', type: 'Noun (Plural)', example: 'We had many adventures on our trip.' }
+                                    ]
+                                }
+                            ]
+                        },
+                        { title: 'Magic Forest', duration: '7 min', color: 'bg-green-400', emoji: '🌳', content: [] },
+                        { title: 'Friendly Robot', duration: '4 min', color: 'bg-blue-400', emoji: '🤖', content: [] },
+                        { title: 'Space Adventure', duration: '8 min', color: 'bg-indigo-400', emoji: '🚀', content: [] }
+                    ]
+                },
+                {
+                    category: 'Animal Friends',
+                    color: 'from-green-500 to-emerald-500',
+                    stories: [
+                        { title: 'Talking Cat', duration: '6 min', color: 'bg-pink-400', emoji: '🐱', content: [] },
+                        { title: 'Brave Lion', duration: '5 min', color: 'bg-orange-400', emoji: '🦁', content: [] },
+                        { title: 'Dancing Elephant', duration: '4 min', color: 'bg-gray-400', emoji: '🐘', content: [] },
+                        { title: 'Wise Owl', duration: '6 min', color: 'bg-amber-700', emoji: '🦉', content: [] }
+                    ]
+                },
+                {
+                    category: 'Fantasy & Magic',
+                    color: 'from-pink-500 to-purple-500',
+                    stories: [
+                        { title: 'Unicorn Valley', duration: '5 min', color: 'bg-rose-400', emoji: '🦄', content: [] },
+                        { title: 'Wizard School', duration: '7 min', color: 'bg-purple-500', emoji: '🧙', content: [] },
+                        { title: 'Fairy Garden', duration: '5 min', color: 'bg-pink-300', emoji: '🧚', content: [] },
+                        { title: 'Magic Castle', duration: '6 min', color: 'bg-indigo-300', emoji: '🏰', content: [] }
+                    ]
+                },
+                {
+                    category: 'Adventures',
+                    color: 'from-blue-500 to-cyan-500',
+                    stories: [
+                        { title: 'Pirate Island', duration: '6 min', color: 'bg-cyan-400', emoji: '🏴‍☠️', content: [] },
+                        { title: 'Treasure Hunt', duration: '7 min', color: 'bg-yellow-500', emoji: '💎', content: [] },
+                        { title: 'Ocean Explorer', duration: '5 min', color: 'bg-blue-500', emoji: '🌊', content: [] },
+                        { title: 'Mountain Climb', duration: '6 min', color: 'bg-slate-400', emoji: '⛰️', content: [] }
+                    ]
+                }
+            ];
+
+            const vocabularyWords = [
+                { word: 'Adventure', meaning: 'An exciting experience or journey', emoji: '🗺️' },
+                { word: 'Curious', meaning: 'Wanting to know or learn about things', emoji: '🤔' },
+                { word: 'Grateful', meaning: 'Feeling thankful for something', emoji: '🙏' },
+                { word: 'Imagine', meaning: 'To form pictures in your mind', emoji: '💭' },
+                { word: 'Brave', meaning: 'Ready to face danger without fear', emoji: '🦁' }
+            ];
+
+            const grammarTopics = [
+                { 
+                    title: 'Parts of Speech', 
+                    icon: '📝',
+                    color: 'bg-purple-100',
+                    subtopics: [
+                        { name: 'Nouns', desc: 'Person, place, thing, or idea', emoji: '🏠' },
+                        { name: 'Pronouns', desc: 'Words that replace nouns', emoji: '👤' },
+                        { name: 'Verbs', desc: 'Action or state of being', emoji: '🏃' },
+                        { name: 'Adjectives', desc: 'Describe nouns', emoji: '🌟' },
+                        { name: 'Adverbs', desc: 'Describe verbs', emoji: '⚡' },
+                        { name: 'Prepositions', desc: 'Show position or time', emoji: '📍' }
+                    ]
+                },
+                { 
+                    title: 'Sentence Structure', 
+                    icon: '🧱',
+                    color: 'bg-blue-100',
+                    subtopics: [
+                        { name: 'Simple Sentences', desc: 'One main idea', emoji: '1️⃣' },
+                        { name: 'Compound Sentences', desc: 'Two ideas joined', emoji: '2️⃣' },
+                        { name: 'Subject & Predicate', desc: 'Who and what they do', emoji: '👥' },
+                        { name: 'Word Order', desc: 'Arranging words correctly', emoji: '🔄' }
+                    ]
+                },
+                { 
+                    title: 'Punctuation', 
+                    icon: '❗',
+                    color: 'bg-pink-100',
+                    subtopics: [
+                        { name: 'Period', desc: 'End of a sentence', emoji: '⏹️' },
+                        { name: 'Question Mark', desc: 'Asking questions', emoji: '❓' },
+                        { name: 'Exclamation Mark', desc: 'Show excitement', emoji: '❗' },
+                        { name: 'Comma', desc: 'Pause in a sentence', emoji: '✋' },
+                        { name: 'Apostrophe', desc: 'Show ownership', emoji: '🔑' }
+                    ]
+                },
+                { 
+                    title: 'Verb Tenses', 
+                    icon: '⏰',
+                    color: 'bg-green-100',
+                    subtopics: [
+                        { name: 'Present Tense', desc: 'Happening now', emoji: '🎯' },
+                        { name: 'Past Tense', desc: 'Already happened', emoji: '⏮️' },
+                        { name: 'Future Tense', desc: 'Will happen later', emoji: '⏭️' },
+                        { name: 'Progressive Tenses', desc: 'Ongoing actions', emoji: '🔄' }
+                    ]
+                }
+            ];
+
+            const speakingTopics = [
+                'My Favorite Animal',
+                'What I Did Today',
+                'My Best Friend',
+                'My Dream Vacation',
+                'If I Had Superpowers'
+            ];
+
+            const StoryWord = ({ word, children }) => {
+                return (
+                    <span 
+                        className="underline decoration-2 decoration-blue-400 cursor-pointer hover:bg-blue-100 hover:decoration-blue-600 transition-all px-1 rounded"
+                        onClick={() => setSelectedWord(word)}
+                    >
+                        {children}
+                    </span>
+                );
+            };
+
+            const renderStoryReader = (story) => {
+                const renderParagraph = (paragraph, idx) => {
+                    let parts = [paragraph.text];
+                    paragraph.words.forEach(wordObj => {
+                        const newParts = [];
+                        parts.forEach(part => {
+                            if (typeof part === 'string') {
+                                const regex = new RegExp(`\\b(${wordObj.word})\\b`, 'gi');
+                                const split = part.split(regex);
+                                split.forEach((s, i) => {
+                                    if (i % 2 === 0) {
+                                        if (s) newParts.push(s);
+                                    } else {
+                                        newParts.push(<StoryWord key={`${idx}-${i}`} word={wordObj}>{s}</StoryWord>);
+                                    }
+                                });
+                            } else {
+                                newParts.push(part);
+                            }
+                        });
+                        parts = newParts;
+                    });
+
+                    return (
+                        <p key={idx} className="text-lg leading-relaxed text-gray-800">
+                            {parts}
+                        </p>
+                    );
+                };
+
+                return (
+                    <div className="space-y-4 pb-24">
+                        <div className={`${story.color} rounded-2xl p-6 text-white shadow-lg`}>
+                            <button 
+                                onClick={() => setSelectedStory(null)}
+                                className="mb-3 bg-white bg-opacity-30 hover:bg-opacity-50 rounded-full px-4 py-2 flex items-center gap-2 transition-all"
+                            >
+                                <span className="text-xl">←</span>
+                                <span className="font-semibold">Back to Stories</span>
+                            </button>
+                            <div className="flex items-center gap-3 mb-2">
+                                <span className="text-5xl">{story.emoji}</span>
+                                <div>
+                                    <h2 className="text-2xl font-bold">{story.title}</h2>
+                                    <p className="text-sm opacity-90 flex items-center gap-2">
+                                        <Clock size={16} />
+                                        {story.duration} read
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="bg-white rounded-xl p-4 shadow-md">
+                            <button
+                                onClick={() => setIsReading(!isReading)}
+                                className={`w-full py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-3 transition-all ${
+                                    isReading 
+                                        ? 'bg-red-500 hover:bg-red-600 text-white' 
+                                        : 'bg-gradient-to-r from-green-500 to-emerald-500 hover:from-green-600 hover:to-emerald-600 text-white'
+                                }`}
+                            >
+                                {isReading ? (
+                                    <>
+                                        <span className="text-2xl">⏸️</span>
+                                        <span>Pause Reading</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <span className="text-2xl">🔊</span>
+                                        <span>Read Aloud</span>
+                                    </>
+                                )}
+                            </button>
+                            {isReading && (
+                                <div className="mt-3 flex items-center justify-center gap-2">
+                                    <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                    <span className="text-sm text-gray-600">Reading story...</span>
+                                </div>
+                            )}
+                        </div>
+
+                        <div className="bg-white rounded-xl p-6 shadow-md">
+                            <div className="space-y-6">
+                                {story.content.map((paragraph, idx) => renderParagraph(paragraph, idx))}
+                            </div>
+                        </div>
+
+                        {selectedWord && (
+                            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50"
+                                onClick={() => setSelectedWord(null)}>
+                                <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl"
+                                    onClick={(e) => e.stopPropagation()}>
+                                    <div className="flex justify-between items-start mb-4">
+                                        <h3 className="text-2xl font-bold text-purple-600">{selectedWord.word}</h3>
+                                        <button 
+                                            onClick={() => setSelectedWord(null)}
+                                            className="text-gray-400 hover:text-gray-600 text-2xl"
+                                        >
+                                            ×
+                                        </button>
+                                    </div>
+                                    
+                                    <div className="space-y-4">
+                                        <div className="bg-blue-50 rounded-lg p-4 border-2 border-blue-200">
+                                            <p className="text-sm font-semibold text-blue-600 mb-1">MEANING</p>
+                                            <p className="text-gray-800">{selectedWord.meaning}</p>
+                                        </div>
+
+                                        <div className="bg-green-50 rounded-lg p-4 border-2 border-green-200">
+                                            <p className="text-sm font-semibold text-green-600 mb-1">PART OF SPEECH</p>
+                                            <p className="text-gray-800 font-medium">{selectedWord.type}</p>
+                                        </div>
+
+                                        <div className="bg-yellow-50 rounded-lg p-4 border-2 border-yellow-200">
+                                            <p className="text-sm font-semibold text-yellow-600 mb-1">EXAMPLE SENTENCE</p>
+                                            <p className="text-gray-800 italic">"{selectedWord.example}"</p>
+                                        </div>
+
+                                        <button
+                                            className="w-full bg-purple-500 hover:bg-purple-600 text-white py-3 rounded-lg font-bold transition-colors"
+                                            onClick={() => setSelectedWord(null)}
+                                        >
+                                            Got it! 👍
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        <div className="bg-gradient-to-r from-yellow-100 to-orange-100 rounded-xl p-5 border-2 border-yellow-300">
+                            <h4 className="font-bold text-gray-800 mb-2 flex items-center gap-2">
+                                <span className="text-xl">💡</span>
+                                Reading Tips
+                            </h4>
+                            <div className="space-y-2 text-sm text-gray-700">
+                                <div>• Click on underlined words to learn their meanings</div>
+                                <div>• Each word shows its type and example sentence</div>
+                                <div>• Use "Read Aloud" to hear the story</div>
+                                <div>• Take your time and enjoy the story!</div>
+                            </div>
+                        </div>
+                    </div>
+                );
+            };
+
+            const renderHome = () => (
+                <div className="space-y-6 pb-24">
+                    <div className="bg-gradient-to-r from-purple-400 via-pink-400 to-yellow-400 rounded-3xl p-6 text-white shadow-lg">
+                        <h1 className="text-3xl font-bold mb-2">Hello, Super Learner! 🌟</h1>
+                        <p className="text-lg">Ready for a fun learning adventure today?</p>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-4">
+                        <div 
+                            onClick={() => setActiveTab('bedtime')}
+                            className="bg-indigo-400 rounded-2xl p-6 text-white cursor-pointer hover:scale-105 transition-transform shadow-md active:scale-95"
+                        >
+                            <BookOpen size={40} className="mb-3" />
+                            <h3 className="font-bold text-lg">Bedtime Stories</h3>
+                            <p className="text-sm opacity-90">Listen & Dream</p>
+                        </div>
+
+                        <div 
+                            onClick={() => setActiveTab('vocabulary')}
+                            className="bg-emerald-400 rounded-2xl p-6 text-white cursor-pointer hover:scale-105 transition-transform shadow-md active:scale-95"
+                        >
+                            <Sparkles size={40} className="mb-3" />
+                            <h3 className="font-bold text-lg">Vocabulary</h3>
+                            <p className="text-sm opacity-90">New Words!</p>
+                        </div>
+
+                        <div 
+                            onClick={() => setActiveTab('grammar')}
+                            className="bg-orange-400 rounded-2xl p-6 text-white cursor-pointer hover:scale-105 transition-transform shadow-md active:scale-95"
+                        >
+                            <Book size={40} className="mb-3" />
+                            <h3 className="font-bold text-lg">Grammar</h3>
+                            <p className="text-sm opacity-90">Learn Rules</p>
+                        </div>
+
+                        <div 
+                            onClick={() => setActiveTab('writing')}
+                            className="bg-pink-400 rounded-2xl p-6 text-white cursor-pointer hover:scale-105 transition-transform shadow-md active:scale-95"
+                        >
+                            <Pencil size={40} className="mb-3" />
+                            <h3 className="font-bold text-lg">Writing</h3>
+                            <p className="text-sm opacity-90">Create Stories</p>
+                        </div>
+                    </div>
+
+                    <div 
+                        onClick={() => setActiveTab('speaking')}
+                        className="bg-gradient-to-r from-cyan-400 to-blue-400 rounded-2xl p-6 text-white cursor-pointer hover:scale-105 transition-transform shadow-md active:scale-95"
+                    >
+                        <Mic size={40} className="mb-3" />
+                        <h3 className="font-bold text-xl">Speaking Practice</h3>
+                        <p className="text-base opacity-90">Talk about fun topics!</p>
+                    </div>
+
+                    <div className="bg-yellow-100 rounded-2xl p-5 border-4 border-yellow-300">
+                        <div className="flex items-center gap-2 mb-2">
+                            <Star className="text-yellow-500" size={24} />
+                            <h3 className="font-bold text-lg text-gray-800">Daily Streak</h3>
+                        </div>
+                        <p className="text-2xl font-bold text-yellow-600">7 days! 🎉</p>
+                        <p className="text-sm text-gray-600">Keep up the great work!</p>
+                    </div>
+                </div>
+            );
+
+            const renderBedtime = () => (
+                <div className="space-y-5 pb-24">
+                    <div className="bg-gradient-to-r from-indigo-500 to-purple-500 rounded-2xl p-6 text-white">
+                        <h2 className="text-2xl font-bold mb-2">Bedtime Stories 🌙</h2>
+                        <p>Pick a story for sweet dreams!</p>
+                    </div>
+
+                    {storyCategories.map((category, catIdx) => (
+                        <div key={catIdx} className="space-y-3">
+                            <div className={`bg-gradient-to-r ${category.color} rounded-xl p-4 text-white shadow-md`}>
+                                <h3 className="text-xl font-bold">{category.category}</h3>
+                            </div>
+
+                            <div className="overflow-x-auto hide-scrollbar">
+                                <div className="flex gap-3 pb-2" style={{ minWidth: 'min-content' }}>
+                                    {category.stories.map((story, storyIdx) => (
+                                        <div
+                                            key={storyIdx}
+                                            onClick={() => story.content.length > 0 ? setSelectedStory(story) : null}
+                                            className={`${story.color} rounded-xl p-4 text-white shadow-md cursor-pointer hover:scale-105 active:scale-95 transition-transform flex-shrink-0 ${
+                                                story.content.length === 0 ? 'opacity-60' : ''
+                                            }`}
+                                            style={{ width: '160px' }}
+                                        >
+                                            <div className="text-center mb-3">
+                                                <div className="text-5xl mb-2">{story.emoji}</div>
+                                                <h4 className="font-bold text-sm mb-2 leading-tight h-10 flex items-center justify-center">
+                                                    {story.title}
+                                                </h4>
+                                            </div>
+                                            <div className="flex items-center justify-between">
+                                                <div className="flex items-center gap-1 text-xs opacity-90">
+                                                    <Clock size={12} />
+                                                    <span>{story.duration}</span>
+                                                </div>
+                                                <button className="bg-white text-gray-800 rounded-full w-9 h-9 flex items-center justify-center font-bold hover:scale-110 transition-transform text-lg">
+                                                    {story.content.length > 0 ? '📖' : '▶'}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+
+                    <div className="bg-purple-100 rounded-xl p-4 border-2 border-purple-300">
+                        <p className="text-sm text-gray-700">
+                            💡 <strong>Tip:</strong> Swipe left to see more stories in each category! Look for the 📖 icon for interactive stories.
+                        </p>
+                    </div>
+                </div>
+            );
+
+            const renderVocabulary = () => (
+                <div className="space-y-4 pb-24">
+                    <div className="bg-gradient-to-r from-emerald-500 to-teal-500 rounded-2xl p-6 text-white">
+                        <h2 className="text-2xl font-bold mb-2">Word of the Day ✨</h2>
+                        <p>Learn 5 amazing new words!</p>
+                    </div>
+
+                    {vocabularyWords.map((item, idx) => (
+                        <div key={idx} className="bg-white rounded-xl p-5 shadow-md border-2 border-emerald-200">
+                            <div className="flex items-start gap-4">
+                                <div className="text-4xl">{item.emoji}</div>
+                                <div className="flex-1">
+                                    <h3 className="font-bold text-xl text-emerald-600 mb-1">{item.word}</h3>
+                                    <p className="text-gray-700 text-base">{item.meaning}</p>
+                                </div>
+                                <div className="bg-yellow-100 rounded-full w-10 h-10 flex items-center justify-center">
+                                    <span className="font-bold text-gray-700">{idx + 1}</span>
+                                </div>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            );
+
+            const renderGrammar = () => (
+                <div className="space-y-4 pb-24">
+                    <div className="bg-gradient-to-r from-orange-500 to-red-400 rounded-2xl p-6 text-white">
+                        <h2 className="text-2xl font-bold mb-2">English Grammar 📚</h2>
+                        <p>Learn how words work together!</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-3">
+                        {grammarTopics.map((topic, idx) => (
+                            <div key={idx} className="bg-white rounded-xl shadow-md overflow-hidden border-2 border-gray-200">
+                                <div 
+                                    onClick={() => setExpandedGrammar(expandedGrammar === idx ? null : idx)}
+                                    className={`${topic.color} p-5 cursor-pointer hover:opacity-90 active:opacity-80 transition-all`}
+                                >
+                                    <div className="flex items-center justify-between">
+                                        <div className="flex items-center gap-3">
+                                            <div className="text-3xl">{topic.icon}</div>
+                                            <h3 className="font-bold text-xl text-gray-800">{topic.title}</h3>
+                                        </div>
+                                        <div className={`text-2xl text-gray-600 transition-transform ${expandedGrammar === idx ? 'rotate-180' : ''}`}>
+                                            ▼
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                {expandedGrammar === idx && (
+                                    <div className="p-4 space-y-3 bg-white">
+                                        {topic.subtopics.map((subtopic, subIdx) => (
+                                            <div key={subIdx} className="bg-gray-50 rounded-lg p-4 border-2 border-gray-200 hover:border-orange-300 active:border-orange-400 transition-colors cursor-pointer">
+                                                <div className="flex items-start gap-3">
+                                                    <div className="text-2xl">{subtopic.emoji}</div>
+                                                    <div className="flex-1">
+                                                        <h4 className="font-bold text-lg text-gray-800 mb-1">{subtopic.name}</h4>
+                                                        <p className="text-gray-600 text-sm">{subtopic.desc}</p>
+                                                    </div>
+                                                    <div className="text-orange-400 font-bold text-lg">→</div>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const renderWriting = () => (
+                <div className="space-y-4 pb-24">
+                    <div className="bg-gradient-to-r from-pink-500 to-rose-400 rounded-2xl p-6 text-white">
+                        <h2 className="text-2xl font-bold mb-2">Story Writing ✍️</h2>
+                        <p>Create your own amazing stories!</p>
+                    </div>
+
+                    <div className="bg-white rounded-xl p-5 shadow-md">
+                        <h3 className="font-bold text-lg text-gray-800 mb-3">Write Your Story Here:</h3>
+                        <textarea
+                            value={writingText}
+                            onChange={(e) => setWritingText(e.target.value)}
+                            placeholder="Once upon a time..."
+                            className="w-full h-64 p-4 border-2 border-pink-200 rounded-xl text-lg resize-none focus:border-pink-400 focus:outline-none"
+                            style={{ fontSize: '18px', lineHeight: '1.6' }}
+                        />
+                        <div className="flex justify-between items-center mt-3">
+                            <span className="text-sm text-gray-500">{writingText.length} characters</span>
+                            <button className="bg-pink-500 text-white px-6 py-3 rounded-full font-bold hover:bg-pink-600 active:bg-pink-700 transition-colors">
+                                Save Story 📖
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="bg-purple-100 rounded-xl p-5 border-2 border-purple-200">
+                        <h4 className="font-bold text-gray-800 mb-2">Story Ideas 💡</h4>
+                        <div className="space-y-2">
+                            <div className="text-gray-700">• A day in the life of a superhero kid</div>
+                            <div className="text-gray-700">• My pet can talk!</div>
+                            <div className="text-gray-700">• Adventure to a candy planet</div>
+                            <div className="text-gray-700">• Making friends with a dragon</div>
+                        </div>
+                    </div>
+                </div>
+            );
+
+            const renderSpeaking = () => (
+                <div className="space-y-4 pb-24">
+                    <div className="bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl p-6 text-white">
+                        <h2 className="text-2xl font-bold mb-2">Speaking Practice 🎤</h2>
+                        <p>Choose a topic and start talking!</p>
+                    </div>
+
+                    <div className="bg-white rounded-xl p-6 shadow-md text-center">
+                        <div className={`w-32 h-32 mx-auto mb-4 rounded-full flex items-center justify-center ${isRecording ? 'bg-red-400 animate-pulse' : 'bg-blue-400'} cursor-pointer hover:scale-110 active:scale-95 transition-transform`}
+                            onClick={() => setIsRecording(!isRecording)}>
+                            <Mic size={64} className="text-white" />
+                        </div>
+                        <p className="text-lg font-bold text-gray-800 mb-2">
+                            {isRecording ? 'Recording... 🔴' : 'Tap to Start Speaking'}
+                        </p>
+                        <p className="text-sm text-gray-600">
+                            {isRecording ? 'Tell us all about it!' : 'Choose a topic below'}
+                        </p>
+                    </div>
+
+                    <div className="space-y-3">
+                        <h3 className="font-bold text-lg text-gray-800 px-2">Pick a Topic:</h3>
+                        {speakingTopics.map((topic, idx) => (
+                            <div key={idx} className="bg-gradient-to-r from-blue-100 to-cyan-100 rounded-xl p-5 cursor-pointer hover:scale-102 active:scale-95 transition-transform shadow-sm border-2 border-blue-200">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-bold text-lg text-gray-800">{topic}</span>
+                                    <div className="bg-blue-400 text-white rounded-full w-10 h-10 flex items-center justify-center font-bold">
+                                        {idx + 1}
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const tabs = [
+                { id: 'home', label: 'Home', icon: Home },
+                { id: 'bedtime', label: 'Stories', icon: BookOpen },
+                { id: 'vocabulary', label: 'Words', icon: Sparkles },
+                { id: 'grammar', label: 'Grammar', icon: Book },
+                { id: 'writing', label: 'Writing', icon: Pencil },
+                { id: 'speaking', label: 'Speaking', icon: Mic }
+            ];
+
+            return (
+                <div className="max-w-md mx-auto bg-gradient-to-b from-blue-50 to-purple-50 min-h-screen">
+                    <div className="p-4">
+                        {selectedStory ? (
+                            renderStoryReader(selectedStory)
+                        ) : (
+                            <>
+                                {activeTab === 'home' && renderHome()}
+                                {activeTab === 'bedtime' && renderBedtime()}
+                                {activeTab === 'vocabulary' && renderVocabulary()}
+                                {activeTab === 'grammar' && renderGrammar()}
+                                {activeTab === 'writing' && renderWriting()}
+                                {activeTab === 'speaking' && renderSpeaking()}
+                            </>
+                        )}
+                    </div>
+
+                    <div className="fixed bottom-0 left-0 right-0 bg-white border-t-4 border-purple-200 shadow-lg">
+                        <div className="max-w-md mx-auto flex justify-around items-center py-2">
+                            {tabs.map((tab) => {
+                                const Icon = tab.icon;
+                                const isActive = activeTab === tab.id;
+                                return (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => {
+                                            setActiveTab(tab.id);
+                                            setSelectedStory(null);
+                                        }}
+                                        className={`flex flex-col items-center gap-1 px-3 py-2 rounded-xl transition-all active:scale-90 ${
+                                            isActive 
+                                                ? 'bg-purple-400 text-white scale-110' 
+                                                : 'text-gray-600 hover:bg-purple-100'
+                                        }`}
+                                    >
+                                        <Icon size={24} />
+                                        <span className="text-xs font-bold">{tab.label}</span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<KidsLearningApp />);
+    </script>
+</body>
+</html>
